@@ -13,7 +13,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 from numpy.typing import NDArray
 from numpy.linalg import svd
-from bqa.utils import NP_DTYPE
+from bqa.utils import NP_DTYPE, dispatch_precision
 
 log = logging.getLogger(__name__)
 
@@ -769,7 +769,7 @@ BACKEND_STR_TO_BACKEND["numpy"] = NumPyBackend
 
 try:
     import cupy as cp
-    CP_DTYPE = cp.complex64
+    CP_DTYPE = dispatch_precision(cp.complex64, cp.complex128)
 
     class CuPyBackend(Tensor):
 
