@@ -1,3 +1,4 @@
+from dataclasses import replace
 from functools import reduce, cache
 from math import prod
 import logging
@@ -8,7 +9,7 @@ from numpy.typing import NDArray
 from bqa.backends import Tensor
 from bqa.config.compile_config import Context
 from bqa.config.core import config_to_context
-from bqa.state import State, _initialize_state, _apply_z_layer, get_density_matrices, _run_bp, _set_to_vidal_gauge, _set_to_symmetric_gauge
+from bqa.state import State, _initialize_state, _apply_z_layer, get_density_matrices, _run_bp, _set_to_vidal_gauge, _set_to_symmetric_gauge, _simple_update
 from bqa.utils import NP_DTYPE
 
 # Note that Vidal gauge breakes when maximal rank of TN is overestimated
@@ -256,3 +257,38 @@ def test_vg_and_sg_small_tree_circuit():
     print("test_vg_small_tree_circuit: OK")
 
 
+CUBE_CONFIG = {
+    "nodes" : {i : 0.1 * i for i in range(8)},
+    "edges" : {(0, 1) : 1., (1, 2) : -1., (2, 3) : 0.5, (3, 0) : -0.5,
+               (4, 5) : 0.7, (5, 6) : -0.3, (6, 7) : 0.9, (7, 4) : -0.8,
+               (0, 4) : 0.4, (1, 5) : -0.6, (2, 6) : 0.2, (3, 7) : -0.9},
+    "bp_eps" : 1e-12,
+    "pinv_eps" : 1e-10,
+}
+
+
+def test_bp_returns_best_msgs_at_iterations_cap():
+    # with seed 6 the smallest distance is reached before the last iteration
+    iters_number = 25
+    context = config_to_context(CUBE_CONFIG)
+    state = _initialize_state(context)
+    for _ in range(4):
+        _simple_update(context, 0.7, state)
+        _set_to_symmetric_gauge(context, state)
+    randomized_tensors_in_state(state, default_rng(6))
+    backend = type(state.msgs)
+    single_iter_context = replace(context, max_bp_iters_number=1, bp_eps=0.)
+    iterates = [state.msgs.numpy.copy()]
+    for _ in range(iters_number):
+        state.msgs = backend.make_from_numpy(iterates[-1].copy())
+        _run_bp(single_iter_context, state)
+        iterates.append(state.msgs.numpy.copy())
+    dists = [
+        np.abs(new - old).max() / np.abs(new + old).max()
+        for old, new in zip(iterates[:-1], iterates[1:])
+    ]
+    best_iter = int(np.argmin(dists))
+    assert best_iter < iters_number - 1
+    state.msgs = backend.make_from_numpy(iterates[0].copy())
+    _run_bp(replace(context, max_bp_iters_number=iters_number, bp_eps=0.), state)
+    assert np.allclose(state.msgs.numpy, iterates[best_iter + 1])

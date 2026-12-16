@@ -1,5 +1,9 @@
 import datetime
 import json
+from os import environ
+
+environ["BQA_PRECISION"] = "double"
+
 from math import inf
 from statistics import mean, stdev
 from pathlib import Path
