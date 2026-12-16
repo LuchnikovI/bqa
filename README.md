@@ -19,7 +19,9 @@ To validate the computation results, some examples and tests rely on an exact qu
 
 ## How to run benchmarks against MQLib?
 
-First, one need to install an [MQLib](https://github.com/MQLib/MQLib) wrapper awailable [here](https://github.com/LuchnikovI/mqlib_wrap), follow the instruction of README there. Now one can execute scripts in `./numerical_experiments`, every script saves a result into a separate directory with time stamp.
+First, one need to install an [MQLib](https://github.com/MQLib/MQLib) wrapper awailable [here](https://github.com/LuchnikovI/mqlib_wrap), follow the instruction of README there. Now one can execute scripts in `./numerical_experiments`, every script saves a result into a separate directory with time stamp. The paper's results were obtained with `mqlib_wrap` version 0.1.0 (commit `dd6114b`).
+
+The per-instance result files behind the tables and figures of the paper are in `./numerical_experiments/results`, one gzipped JSON file per instance, in the format written by the scripts. For the QUBO instance with 1,000,000 nodes, the MQLib heuristics were rerun on the same instance with `hard_runtime_limit` 200 s, since none of them returned a solution within 100 s in the run together with the simulation; the file holds the results of the rerun, while its `config` field records the original 100 s.
 
 ## NumPy backend
 

@@ -32,7 +32,7 @@ config = {
         ]
     },
     "runtime_limit" : 100,  # MQLib heuristics runtime limit
-    "hard_runtime_limit" : 100,
+    "hard_runtime_limit" : 7 * 24 * 3600,  # no effective wall-clock limit (mqlib_wrap default), as in the runs of the paper
     "seed" : 42,
 }
 
